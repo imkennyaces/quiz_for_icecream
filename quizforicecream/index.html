@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: url('ledpj.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .question-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .question-number {
+            color: #764ba2;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .timer {
+            display: inline-block;
+            background: #ff3355;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 15px;
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .answer-btn {
+            padding: 40px 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .answer-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        .answer-btn:active {
+            transform: translateY(-2px);
+        }
+
+        .answer-btn.red {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+
+        .answer-btn.blue {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+
+        .answer-btn.yellow {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+        }
+
+        .answer-btn.green {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+
+        .answer-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.2);
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+        }
+
+        .answer-btn:hover::before {
+            transform: translateX(0);
+        }
+
+        .shape {
+            font-size: 30px;
+            margin-right: 10px;
+        }
+
+        .score-board {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .score-board h3 {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .score {
+            font-size: 36px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .answers-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .question-text {
+                font-size: 22px;
+            }
+            
+            .answer-btn {
+                padding: 30px 15px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <body style="display: flex; justify-content: center; align-items: flex-start; padding-top: 40px;">
+
+    <div class="container">
+        <div class="question-container">
+            <div class="question-number">Question 1 of 5</div>
+            <h1 class="question-text">What is the capital of France?</h1>
+            <div class="timer">⏱️ 120</div>
+        </div>
+
+        <div class="answers-grid">
+            <button class="answer-btn red" onclick="selectAnswer(this)">
+                <span class="shape">🔺</span>
+                <span>London</span>
+            </button>
+            <button class="answer-btn blue" onclick="selectAnswer(this)">
+                <span class="shape">💎</span>
+                <span>Paris</span>
+            </button>
+            <button class="answer-btn yellow" onclick="selectAnswer(this)">
+                <span class="shape">⭕</span>
+                <span>Berlin</span>
+            </button>
+            <button class="answer-btn green" onclick="selectAnswer(this)">
+                <span class="shape">🟩</span>
+                <span>Madrid</span>
+            </button>
+        </div>
+
+        <div class="score-board" style="margin-top: 30px;">
+            <h3>Current Score</h3>
+            <div class="score">0 points</div>
+        </div>
+    </div>
+
+    <script>
+        const TOTAL_TIME = 120;
+        let score = 0;
+        let timeLeft = TOTAL_TIME;
+        let timerInterval;
+        let currentQuestion = 0;
+
+        const questionSets = {
+        A: [ {
+                question: "สาหร่ายมีสีอะไรได้บ้าง?(EASY)",
+                answers: ["สีเดียวเท่านั้น", "สีเขียวเท่านั้น", "หลายสี เช่น เขียว น้ำตาล แดง", "สีดำเท่านั้น"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายต้องการแสงแดดเพื่อทำอะไร?(EASY)",
+                answers: ["นอน", "เคลื่อนที่", "สร้างอาหาร", "หายใจ"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายสร้างอาหารด้วยกระบวนการใด?(EASY)",
+                answers: ["การย่อยอาหาร", "การสังเคราะห์แสง", "การหายใจ", "การลอกคราบ"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายมีประโยชน์ต่อสัตว์น้ำอย่างไร?(EASY)",
+                answers: ["เป็นที่หลบซ่อน", "เป็นอาหาร", "ให้ที่อยู่อาศัย", "ถูกทุกข้อ"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายช่วยให้โลกมีแก๊สอะไรเพิ่มขึ้น?(EASY)",
+                answers: ["ควัน", "ออกซิเจน", "คาร์บอนไดออกไซด์", "ไนโตรเจน"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายอาศัยอยู่ได้ดีในที่แบบใด?(EASY)",
+                answers: ["แห้งมาก", "ไม่มีแสง", "มีน้ำและแสงแดด", "หนาวจัด"],
+                correct: 2
+            },
+            {
+                question: "ถ้าในน้ำมีสาหร่ายมากเกินไป จะเกิดอะไรขึ้น?(EASY)",
+                answers: ["น้ำสะอาดขึ้น", "ปลาอาจขาดอากาศ", "น้ำหายไป", "ปลาตัวใหญ่ขึ้น"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายมีบทบาทสำคัญต่อระบบนิเวศน้ำในข้อใด?(EASY)",
+                answers: ["เป็นผู้ล่า", "เป็นผู้ย่อยสลาย", "เป็นผู้ผลิต", "เป็นปรสิต"],
+                correct: 2
+            },
+            {
+                question: "สารสีหลักที่พบในสาหร่ายสีเขียวคือข้อใด(EASY)",
+                answers: ["คลอโรฟิลล์", "ฟิวโคแซนทิน", "แคโรทีน", "ไฟโคอีริทริน"],
+                correct: 0
+            },
+            {
+                question: "สาหร่ายสามารถสังเคราะห์แสงได้เพราะมีโครงสร้างใด(EASY)",
+                answers: ["คลอโรพลาสต์", "นิวเคลียส", "ไมโทคอนเดรีย", "ไรโบโซม"],
+                correct: 0
+            },
+            {
+                question: "สาหร่ายทะเลขนาดใหญ่ เช่น เคลป์ (kelp) จัดเป็นสาหร่ายชนิดใด(MEDIUM)",
+                answers: ["สาหร่ายสีเขียว", "สาหร่ายสีแดง", "สาหร่ายสีเขียวแกมน้ำเงิน", "สาหร่ายสีน้ำตาล"],
+                correct: 3
+            },
+            {
+                question: "ร่างแรกๆขอสาหร่าย (ไซยาโนแบคทีเรีย) เป็นสีอะไรอะไร(MEDIUM)",
+                answers: ["น้ำเงิน-เขียว", "เหลือง", "เขียว", "แดง"],
+                correct: 0
+            },
+            {
+                question: "สาหร่ายไม่มีโครงสร้างใดเหมือนพืชระดับสูง(MEDIUM)",
+                answers: ["ใบ", "ราก", "ลำต้น", "ถูกทุกข้อ"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายที่ใช้ทำวุ้น (agar) คือสาหร่ายชนิดใด(MEDIUM)",
+                answers: [" สาหร่ายสีเขียว", "สาหร่ายสีแดง", "สาหร่ายสีน้ำตาล", "สาหร่ายสีทอง"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายสีเขียวแกมน้ำเงินจริง ๆ แล้วคือสิ่งมีชีวิตกลุ่มใด(MEDIUM)",
+                answers: ["แบคทีเรีย", "สัตว์", "พืช", "ฟังไจ"],
+                correct: 0
+            },
+            {
+                question: "หากแหล่งน้ำปิดแห่งหนึ่งมีอัตราการสังเคราะห์แสงของสาหร่ายเพิ่มขึ้น แต่ปริมาณออกซิเจนละลายน้ำลดลงในเวลากลางคืน สาเหตุที่เป็นไปได้มากที่สุดคือข้อใด(HARD)",
+                answers: ["สาหร่ายลดการหายใจในเวลากลางคืน", "สาหร่ายตายและถูกย่อยสลายโดยจุลินทรีย์", "แพลงก์ตอนสัตว์เพิ่มจำนวนมาก", "อุณหภูมิน้ำลดลงอย่างรวดเร็ว"],
+                correct: 1
+            },
+            {
+                question: "การที่สาหร่ายสีแดงสามารถอาศัยอยู่ในระดับความลึกที่แสงน้อยมาก สะท้อนถึงการปรับตัวในระดับใดมากที่สุด(HARD)",
+                answers: ["โครงสร้างผนังเซลล์", "ระบบลำเลียงภายใน", "องค์ประกอบของสารสีสังเคราะห์แสง", "รูปร่างของลำตัว"],
+                correct: 2
+            },
+            {
+                question: "การพบซากไดอะตอมสะสมจำนวนมากในชั้นหินตะกอนโบราณ บ่งชี้ถึงเงื่อนไขใดของสิ่งแวดล้อมในอดีตได้ดีที่สุด(HARD)",
+                answers: ["อุณหภูมิโลกต่ำมาก", "การขาดออกซิเจนในบรรยากาศ", "ความอุดมสมบูรณ์ของแพลงก์ตอนพืชในทะเล", "การขยายตัวของพืชบก"],
+                correct: 2
+            },
+            {
+                question: "หากเกิดการกลายพันธุ์ทำให้สาหร่ายชนิดหนึ่งไม่สามารถสร้าง holdfast ได้ ผลกระทบใดจะสำคัญที่สุดต่อการอยู่รอด(HARD)",
+                answers: ["ไม่สามารถสังเคราะห์แสงได้", "ไม่สามารถดูดน้ำและแร่ธาตุ", "สูญเสียความสามารถในการยึดเกาะกับพื้นผิว", "ไม่สามารถสืบพันธุ์แบบอาศัยเพศ"],
+                correct: 2
+            },
+            {
+                question: "ข้อใดอธิบายได้ถูกต้องที่สุดว่าทำไมแพลงก์ตอนพืชจึงเป็นฐานพลังงานของห่วงโซ่อาหารในระบบนิเวศน้ำ(HARD)",
+                answers: ["มีจำนวนชนิดมากที่สุด", "มีขนาดเล็กและเพิ่มจำนวนเร็ว", "สามารถเปลี่ยนพลังงานแสงเป็นพลังงานเคมีได้โดยตรง", "ถูกกินโดยผู้บริโภคทุกระดับ"],
+                correct: 2
+            }, ],
+        B: [ {
+                question: "สาหร่ายเป็นสิ่งมีชีวิตประเภทใด",
+                answers: ["สัตว์", "พืช", "เห็ดรา", "แบคทีเรีย"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายส่วนใหญ่อาศัยอยู่ที่ใด",
+                answers: ["บนบก", "ในน้ำ", "ใต้ดิน", "บนอากาศ"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายใช้แสงแดดเพื่อทำอะไร",
+                answers: ["หายใจ", "เคลื่อนที่", "สร้างอาหาร", "ขยายพันธุ์"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายมีราก ลำต้น ใบเหมือนพืชหรือไม่",
+                answers: ["มีครบทุกส่วน", "มีเฉพาะราก", "มีเฉพาะใบ", "ไม่มี"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายสามารถสร้างอาหารเองได้เพราะมีอะไร",
+                answers: ["โปรตีน", "คลอโรฟิลล์", "ไขมัน", "แป้ง"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายพบได้มากในที่ใด",
+                answers: ["ทะเล", "แม่น้ำ", "บึง", "ถูกทุกข้อ"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายเป็นอาหารของสิ่งมีชีวิตใด",
+                answers: ["ปลา", "กุ้ง", "หอย", "ถูกทุกข้อ"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายช่วยเพิ่มแก๊สใดในอากาศ",
+                answers: ["คาร์บอนไดออกไซด์", "ไนโตรเจน", "ออกซิเจน", "มีเทน"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายเป็นสิ่งมีชีวิตหรือไม่",
+                answers: ["ไม่ใช่", "เป็น", "เป็นบางชนิด", "ไม่แน่ใจ"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายแตกต่างจากพืชบกอย่างไร",
+                answers: ["ไม่มีคลอโรฟิลล์", "ไม่มีท่อลำเลียง", "สร้างอาหารไม่ได้", "ไม่มีผนังเซลล์"],
+                correct: 1
+            },
+            {
+                question: "การแบ่งสาหร่ายตามสีเกี่ยวข้องกับอะไร",
+                answers: ["รูปร่าง", "แหล่งอาศัย", "รงควัตถุ", "ขนาด"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายมีบทบาทหลักในห่วงโซ่อาหารอย่างไร",
+                answers: ["ผู้บริโภค", "ผู้ย่อยสลาย", "ผู้ผลิต", "ผู้ล่า"],
+                correct: 2
+            },
+            {
+                question: "ปรากฏการณ์ algal bloom ส่งผลอย่างไร",
+                answers: [
+                "เพิ่มออกซิเจนในน้ำ",
+                "ทำให้น้ำขาดออกซิเจน",
+                "น้ำใสขึ้น",
+                "สิ่งมีชีวิตเพิ่มขึ้น"
+                ],
+                correct: 1
+            },
+            {
+                question: "คลอโรฟิลล์มีหน้าที่ใด",
+                answers: ["สะสมอาหาร", "ดูดกลืนแสง", "ป้องกันศัตรู", "ควบคุมการสืบพันธุ์"],
+                correct: 1
+            },
+            {
+                question: "คลอโรฟิลล์มีหน้าที่ใด",
+                answers: ["สะสมอาหาร", "ดูดกลืนแสง", "ป้องกันศัตรู", "ควบคุมการสืบพันธุ์"],
+                correct: 1
+            },
+            {
+                question: "ข้อใดแตกต่างระหว่างสาหร่ายกับไซยาโนแบคทีเรีย",
+                answers: [
+                "การสังเคราะห์ด้วยแสง",
+                "การมีคลอโรพลาสต์",
+                "การอาศัยในน้ำ",
+                "การสร้างออกซิเจน"
+                ],
+                correct: 1
+            },
+            {
+                question: "รงควัตถุที่ทำให้สาหร่ายสีน้ำตาลมีสีเฉพาะคือ",
+                answers: ["คลอโรฟิลล์ a", "แคโรทีน", "ฟูโคแซนทิน", "ไฟโคอีริทริน"],
+                correct: 2
+            },
+            {
+                question: "หลักฐานที่สนับสนุนทฤษฎีเอนโดซิมไบโอติกคือข้อใด",
+                answers: [
+                "คลอโรพลาสต์มี DNA ของตนเอง",
+                "คลอโรพลาสต์ไม่มีเยื่อหุ้ม",
+                "คลอโรพลาสต์ไม่แบ่งตัว",
+                "คลอโรพลาสต์ไม่มีไรโบโซม"
+                ],
+                correct: 0
+            },
+            {
+                question: "สาหร่ายกลุ่มใดมีวัฏจักรชีวิตแบบสลับรุ่นเด่นชัด",
+                answers: ["สาหร่ายสีเขียว", "สาหร่ายสีน้ำตาล", "สาหร่ายสีแดง", "ไดอะตอม"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายมีบทบาทต่อบรรยากาศโลกอย่างไร",
+                answers: [
+                "เพิ่มแก๊สมีเทน",
+                "ลดปริมาณออกซิเจน",
+                "ควบคุมสมดุล CO₂ และ O₂",
+                "ไม่เกี่ยวข้อง"
+                ],
+                correct: 2
+            } ],
+        C: [ 
+            // ===== ง่าย (10) =====
+            {
+                question: "สาหร่ายต้องใช้แสงแดดในการดำรงชีวิตหรือไม่",
+                answers: ["ไม่จำเป็น", "จำเป็น", "เฉพาะกลางคืน", "เฉพาะฤดูร้อน"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายสีเขียวมีสีเขียวเพราะมีสารใด",
+                answers: ["แคโรทีน", "คลอโรฟิลล์", "เมลานิน", "เฮโมโกลบิน"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายสามารถพบได้ในแหล่งน้ำชนิดใด",
+                answers: ["น้ำจืดเท่านั้น", "น้ำเค็มเท่านั้น", "น้ำกร่อยเท่านั้น", "ทุกชนิด"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายเป็นผู้ผลิตเพราะเหตุใด",
+                answers: ["กินพืชอื่น", "กินสัตว์", "สร้างอาหารเองได้", "ย่อยสลายซาก"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายช่วยเป็นอาหารให้กับสิ่งมีชีวิตชนิดใด",
+                answers: ["ปลา", "แพลงก์ตอนสัตว์", "สัตว์น้ำ", "ถูกทุกข้อ"],
+                correct: 3
+            },
+            {
+                question: "สาหร่ายมีผนังเซลล์หรือไม่",
+                answers: ["ไม่มี", "มี", "มีเฉพาะบางชนิด", "ไม่แน่ใจ"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายสามารถอยู่รวมกันเป็นกลุ่มใหญ่ได้หรือไม่",
+                answers: ["ไม่ได้", "ได้", "ได้เฉพาะในทะเล", "ได้เฉพาะน้ำจืด"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายชนิดใดที่มนุษย์นิยมนำมารับประทาน",
+                answers: ["สาหร่ายทะเล", "สาหร่ายน้ำจืด", "สาหร่ายบก", "สาหร่ายสีดำ"],
+                correct: 0
+            },
+            {
+                question: "สาหร่ายช่วยลดแก๊สชนิดใดจากอากาศ",
+                answers: ["ออกซิเจน", "คาร์บอนไดออกไซด์", "ไนโตรเจน", "มีเทน"],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายเป็นสิ่งมีชีวิตเซลล์เดียวหรือหลายเซลล์",
+                answers: ["เซลล์เดียวเท่านั้น", "หลายเซลล์เท่านั้น", "ได้ทั้งสองแบบ", "ไม่ใช่เซลล์"],
+                correct: 2
+            },
+
+            // ===== กลาง (5) =====
+            {
+                question: "สาหร่ายสีแดงมักพบได้ลึกกว่าสาหร่ายสีเขียวเพราะเหตุใด",
+                answers: [
+                "ทนแรงดันน้ำได้ดี",
+                "มีรงควัตถุที่ดูดกลืนแสงได้ดีกว่า",
+                "มีขนาดใหญ่กว่า",
+                "เคลื่อนที่ได้"
+                ],
+                correct: 1
+            },
+            {
+                question: "ไดอะตอมมีผนังเซลล์ประกอบด้วยสารใด",
+                answers: ["เซลลูโลส", "ไคติน", "ซิลิกา", "แคลเซียม"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายมีบทบาทสำคัญต่อระบบนิเวศน้ำในฐานะใด",
+                answers: ["ผู้ล่า", "ผู้ย่อยสลาย", "ผู้ผลิตขั้นต้น", "ผู้บริโภคขั้นสูง"],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายชนิดใดมักทำให้เกิดปรากฏการณ์น้ำเขียว",
+                answers: ["สาหร่ายสีแดง", "สาหร่ายสีน้ำตาล", "สาหร่ายสีเขียว", "ไดอะตอม"],
+                correct: 2
+            },
+            {
+                question: "การสังเคราะห์ด้วยแสงของสาหร่ายเกิดขึ้นในออร์แกเนลล์ใด",
+                answers: ["ไมโทคอนเดรีย", "นิวเคลียส", "คลอโรพลาสต์", "แวคิวโอล"],
+                correct: 2
+            },
+
+            // ===== ยาก (5) =====
+            {
+                question: "ข้อใดเป็นลักษณะร่วมของสาหร่ายแท้และพืชบก",
+                answers: [
+                "มีท่อลำเลียง",
+                "มีคลอโรพลาสต์",
+                "มีราก ลำต้น ใบ",
+                "มีดอก"
+                ],
+                correct: 1
+            },
+            {
+                question: "สาหร่ายสีน้ำตาลสะสมอาหารในรูปของสารใด",
+                answers: ["แป้ง", "ไกลโคเจน", "แลมินาริน", "เซลลูโลส"],
+                correct: 2
+            },
+            {
+                question: "รงควัตถุใดพบเด่นในสาหร่ายสีแดง",
+                answers: ["คลอโรฟิลล์ b", "ฟูโคแซนทิน", "ไฟโคอีริทริน", "แคโรทีน"],
+                correct: 2
+            },
+            {
+                question: "วัฏจักรชีวิตแบบ haplodiplontic หมายถึงข้อใด",
+                answers: [
+                "มีแต่ระยะดิพลอยด์",
+                "มีแต่ระยะแฮพลอยด์",
+                "มีทั้งระยะแฮพลอยด์และดิพลอยด์",
+                "ไม่มีการสืบพันธุ์แบบอาศัยเพศ"
+                ],
+                correct: 2
+            },
+            {
+                question: "สาหร่ายมีบทบาทสำคัญต่อวิวัฒนาการสิ่งมีชีวิตบนโลกเพราะเหตุใด",
+                answers: [
+                "เป็นผู้บริโภคกลุ่มแรก",
+                "เพิ่มออกซิเจนให้บรรยากาศ",
+                "ลดอุณหภูมิโลก",
+                "สร้างดิน"
+                ],
+                correct: 1
+            }
+        ]
+        };
+
+        const setNames = Object.keys(questionSets);
+        const randomSet = setNames[Math.floor(Math.random() * setNames.length)];
+        const questions = questionSets[randomSet];
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) {
+                document.querySelector('.question-container').innerHTML = 
+                    `<h1 class="question-text">Quiz Complete! 🎉</h1>
+                     <p style="font-size: 24px; margin-top: 20px;">Final Score: ${score} points</p>`;
+                document.querySelector('.answers-grid').style.display = 'none';
+                return;
+            }
+
+            const q = questions[currentQuestion];
+            document.querySelector('.question-number').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+            document.querySelector('.question-text').textContent = q.question;
+            
+            const buttons = document.querySelectorAll('.answer-btn');
+            buttons.forEach((btn, index) => {
+                btn.querySelector('span:last-child').textContent = q.answers[index];
+                btn.disabled = false;
+                btn.style.background = '';
+                // Reset original colors
+                if (btn.classList.contains('red')) btn.style.background = 'linear-gradient(135deg, #e74c3c, #c0392b)';
+                if (btn.classList.contains('blue')) btn.style.background = 'linear-gradient(135deg, #3498db, #2980b9)';
+                if (btn.classList.contains('yellow')) btn.style.background = 'linear-gradient(135deg, #f39c12, #e67e22)';
+                if (btn.classList.contains('green')) btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            });
+
+            // Reset and start timer
+            timeLeft = 120;
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.querySelector('.timer').textContent = '⏱️ ' + timeLeft;
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function selectAnswer(btn) {
+    clearInterval(timerInterval);
+
+    const buttons = document.querySelectorAll('.answer-btn');
+    const selectedIndex = Array.from(buttons).indexOf(btn);
+
+    buttons.forEach(b => {
+        b.style.background = 'linear-gradient(135deg, #95a5a6, #7f8c8d)';
+        b.disabled = true;
+    });
+
+    setTimeout(() => {
+        if (selectedIndex === questions[currentQuestion].correct) {
+            // คำนวณคะแนนจากเวลาที่เหลือ
+            const earnedScore = Math.round((timeLeft / TOTAL_TIME) * 100);
+            score += earnedScore;
+
+            btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            document.querySelector('.score').textContent =
+                score + ' points';
+        } else {
+            btn.style.background = 'linear-gradient(135deg, #e74c3c, #c0392b)';
+            buttons[questions[currentQuestion].correct].style.background =
+                'linear-gradient(135deg, #2ecc71, #27ae60)';
+        }
+
+        setTimeout(nextQuestion, 2000);
+    }, 500);
+}
+
+        function nextQuestion() {
+            currentQuestion++;
+            loadQuestion();
+        }
+
+        // Start the quiz
+        loadQuestion();
+    </script>
+</body>
+</html>
